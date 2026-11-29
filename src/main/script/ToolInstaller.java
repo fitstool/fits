@@ -30,10 +30,14 @@ import java.util.Properties;
 import java.util.stream.Collectors;
 
 /**
- * This script is used to install non-Maven based tools into the tools directory. It currently supports exiftool,
- * MediaInfo, and the Windows file utility. the tool.properties file in the project root defines what versions of the
- * tools to install, as well as the locations to download the tools from. The pom file at tool-poms/tool-installer-pom.xml
- * describes the dependencies and execution of this script. It is expected to be run as part of mvn generate-resources,
+ * This script is used to install non-Maven based tools into the tools
+ * directory. It currently supports exiftool,
+ * MediaInfo, and the Windows file utility. the tool.properties file in the
+ * project root defines what versions of the
+ * tools to install, as well as the locations to download the tools from. The
+ * pom file at tool-poms/tool-installer-pom.xml
+ * describes the dependencies and execution of this script. It is expected to be
+ * run as part of mvn generate-resources,
  * but can be invoked manually so long as the dependencies are on the classpath.
  */
 public class ToolInstaller {
@@ -211,12 +215,23 @@ public class ToolInstaller {
         var temp = toolDir.resolve("temp");
         extractAr(archive, temp);
         extractTarZst(temp.resolve("data.tar.zst"), temp);
+
+        Path libmediainfo;
         if (linuxOS.equals("arm64.")) {
-            Files.move(temp.resolve("usr/lib/aarch64-linux-gnu/libmediainfo.so.0.0.0"),
-                target.resolve("libmediainfo.so.0"));  
+            try (var files = Files.list(temp.resolve("usr/lib/aarch64-linux-gnu"))) {
+            libmediainfo = files.filter(file -> file.getFileName().toString().startsWith("libmediainfo.so.0.0.0"))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Failed to find libmediainfo arm64 shared library"));
+            }
         } else {
-            Files.move(temp.resolve("usr/lib/x86_64-linux-gnu/libmediainfo.so.0.0.0"),
-                target.resolve("libmediainfo.so.0"));
+            try (var files = Files.list(temp.resolve("usr/lib/x86_64-linux-gnu"))) {
+            libmediainfo = files.filter(file -> file.getFileName().toString().startsWith("libmediainfo.so.0.0.0"))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Failed to find libmediainfo x86_64 shared library"));
+        }
+
+        try { Files.move(libmediainfo, target.resolve("libmediainfo.so.0")); } 
+            catch (IOException e) { throw new RuntimeException("Failed to move libmediainfo shared library", e);
         }
 
         deleteDir(temp);
@@ -233,17 +248,18 @@ public class ToolInstaller {
             try (var files = Files.list(temp.resolve("usr/lib/aarch64-linux-gnu"))) {
             libzen = files.filter(file -> file.getFileName().toString().startsWith("libzen.so.0."))
                     .findFirst()
-                    .orElseThrow(() -> new RuntimeException("Failed to find libzen shared library"));
-        }
+                    .orElseThrow(() -> new RuntimeException("Failed to find libzen arm64 shared library"));
+            }
         } else {
             try (var files = Files.list(temp.resolve("usr/lib/x86_64-linux-gnu"))) {
             libzen = files.filter(file -> file.getFileName().toString().startsWith("libzen.so.0."))
                     .findFirst()
-                    .orElseThrow(() -> new RuntimeException("Failed to find libzen shared library"));
+                    .orElseThrow(() -> new RuntimeException("Failed to find libzen x86_64 shared library"));
         }
+        
+        try { Files.move(libzen, target.resolve("libzen.so.0")); } 
+            catch (IOException e) { throw new RuntimeException("Failed to move libzen shared library", e); }
         }
-
-        Files.move(libzen, target.resolve("libzen.so.0"));
 
         deleteDir(temp);
         Files.deleteIfExists(archive);
@@ -364,7 +380,8 @@ public class ToolInstaller {
             var digestHex = new BigInteger(1, digestBytes).toString(16);
             if (!expected.equalsIgnoreCase(digestHex)) {
                 throw new RuntimeException(String.format(
-                        "MD5 checksum verification failed for %s. Expected: %s; Actual: %s", file, expected, digestHex));
+                        "MD5 checksum verification failed for %s. Expected: %s; Actual: %s", file, expected,
+                        digestHex));
             }
             return file;
         } catch (Exception e) {
@@ -435,7 +452,8 @@ public class ToolInstaller {
             if (entry.isDirectory()) {
                 Files.createDirectories(file);
             } else {
-                // This create is weirdly necessary because one of the file utility zips is malformed
+                // This create is weirdly necessary because one of the file utility zips is
+                // malformed
                 Files.createDirectories(file.getParent());
                 Files.copy(is, file);
             }
@@ -497,7 +515,7 @@ public class ToolInstaller {
     }
 
     private String readVersionFile() {
-        try  {
+        try {
             return Files.readString(toolDir.resolve(VERSION_FILE_NAME)).trim();
         } catch (IOException e) {
             // This likely means the tool is not installed or needs to be reinstalled
