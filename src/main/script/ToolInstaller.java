@@ -30,14 +30,10 @@ import java.util.Properties;
 import java.util.stream.Collectors;
 
 /**
- * This script is used to install non-Maven based tools into the tools
- * directory. It currently supports exiftool,
- * MediaInfo, and the Windows file utility. the tool.properties file in the
- * project root defines what versions of the
- * tools to install, as well as the locations to download the tools from. The
- * pom file at tool-poms/tool-installer-pom.xml
- * describes the dependencies and execution of this script. It is expected to be
- * run as part of mvn generate-resources,
+ * This script is used to install non-Maven based tools into the tools directory. It currently supports exiftool,
+ * MediaInfo, and the Windows file utility. the tool.properties file in the project root defines what versions of the
+ * tools to install, as well as the locations to download the tools from. The pom file at tool-poms/tool-installer-pom.xml
+ * describes the dependencies and execution of this script. It is expected to be run as part of mvn generate-resources,
  * but can be invoked manually so long as the dependencies are on the classpath.
  */
 public class ToolInstaller {
