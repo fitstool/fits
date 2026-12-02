@@ -224,6 +224,7 @@ public class ToolInstaller {
             libmediainfo = files.filter(file -> file.getFileName().toString().startsWith("libmediainfo.so.0.0.0"))
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException("Failed to find libmediainfo x86_64 shared library"));
+            }
         }
 
         try {
@@ -263,7 +264,7 @@ public class ToolInstaller {
             catch (IOException e) { 
                 throw new RuntimeException("Failed to move libzen shared library", e); 
             }
-        }
+        
 
         deleteDir(temp);
         Files.deleteIfExists(archive);
