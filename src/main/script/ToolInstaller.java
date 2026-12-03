@@ -198,32 +198,73 @@ public class ToolInstaller {
     private void installMediaInfoLinux() throws IOException {
         var target = Files.createDirectories(toolDir.resolve(tool.linuxDir));
 
+        String arch = System.getProperty("os.arch");
+        String linuxOS = "";
+        if (arch.equals("aarch64") || arch.equals("arm64")) {
+            linuxOS = "arm64.";
+        } else if (arch.equals("amd64") || arch.equals("x86_64")) {
+            linuxOS = "amd64.";
+        } 
+
         // Install libmediainfo
-        var archive = downloadAndVerify(LINUX);
+        var archive = downloadAndVerify(LINUX + linuxOS);
         var temp = toolDir.resolve("temp");
         extractAr(archive, temp);
         extractTarZst(temp.resolve("data.tar.zst"), temp);
 
-        Files.move(temp.resolve("usr/lib/x86_64-linux-gnu/libmediainfo.so.0.0.0"),
-                target.resolve("libmediainfo.so.0"));
+        Path libmediainfo;
+        if (linuxOS.equals("arm64.")) {
+            try (var files = Files.list(temp.resolve("usr/lib/aarch64-linux-gnu"))) {
+            libmediainfo = files.filter(file -> file.getFileName().toString().startsWith("libmediainfo.so.0.0.0"))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Failed to find libmediainfo arm64 shared library"));
+            }
+        } else {
+            try (var files = Files.list(temp.resolve("usr/lib/x86_64-linux-gnu"))) {
+            libmediainfo = files.filter(file -> file.getFileName().toString().startsWith("libmediainfo.so.0.0.0"))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Failed to find libmediainfo x86_64 shared library"));
+            }
+        }
+
+        try {
+            Files.move(libmediainfo, target.resolve("libmediainfo.so.0")); 
+        } 
+            catch (IOException e) { 
+                throw new RuntimeException("Failed to move libmediainfo shared library", e);
+        }
 
         deleteDir(temp);
         Files.deleteIfExists(archive);
 
         // Install libzen
-        archive = downloadAndVerify(LINUX + "zen.");
+        archive = downloadAndVerify(LINUX + linuxOS + "zen.");
         temp = toolDir.resolve("temp");
         extractAr(archive, temp);
         extractTarZst(temp.resolve("data.tar.zst"), temp);
 
         Path libzen;
-        try (var files = Files.list(temp.resolve("usr/lib/x86_64-linux-gnu"))) {
+        if (linuxOS.equals("arm64.")) {
+            try (var files = Files.list(temp.resolve("usr/lib/aarch64-linux-gnu"))) {
             libzen = files.filter(file -> file.getFileName().toString().startsWith("libzen.so.0."))
                     .findFirst()
-                    .orElseThrow(() -> new RuntimeException("Failed to find libzen shared library"));
+                    .orElseThrow(() -> new RuntimeException("Failed to find libzen arm64 shared library"));
+            }
+        } else {
+            try (var files = Files.list(temp.resolve("usr/lib/x86_64-linux-gnu"))) {
+            libzen = files.filter(file -> file.getFileName().toString().startsWith("libzen.so.0."))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Failed to find libzen x86_64 shared library"));
+            }
         }
-
-        Files.move(libzen, target.resolve("libzen.so.0"));
+        
+        try { 
+            Files.move(libzen, target.resolve("libzen.so.0")); 
+        } 
+            catch (IOException e) { 
+                throw new RuntimeException("Failed to move libzen shared library", e); 
+            }
+        
 
         deleteDir(temp);
         Files.deleteIfExists(archive);
@@ -344,7 +385,8 @@ public class ToolInstaller {
             var digestHex = new BigInteger(1, digestBytes).toString(16);
             if (!expected.equalsIgnoreCase(digestHex)) {
                 throw new RuntimeException(String.format(
-                        "MD5 checksum verification failed for %s. Expected: %s; Actual: %s", file, expected, digestHex));
+                        "MD5 checksum verification failed for %s. Expected: %s; Actual: %s", file, expected,
+                        digestHex));
             }
             return file;
         } catch (Exception e) {
@@ -415,7 +457,8 @@ public class ToolInstaller {
             if (entry.isDirectory()) {
                 Files.createDirectories(file);
             } else {
-                // This create is weirdly necessary because one of the file utility zips is malformed
+                // This create is weirdly necessary because one of the file utility zips is
+                // malformed
                 Files.createDirectories(file.getParent());
                 Files.copy(is, file);
             }
@@ -477,7 +520,7 @@ public class ToolInstaller {
     }
 
     private String readVersionFile() {
-        try  {
+        try {
             return Files.readString(toolDir.resolve(VERSION_FILE_NAME)).trim();
         } catch (IOException e) {
             // This likely means the tool is not installed or needs to be reinstalled
