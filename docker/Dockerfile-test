@@ -10,7 +10,7 @@
 #   # Interactive container access
 #   docker run --rm -it -v `pwd`:/fits:z -v ~/.m2:/root/.m2:z fits-test
 
-FROM docker.io/maven:3-eclipse-temurin-17
+FROM docker.io/maven:3-eclipse-temurin-17-resolute
 
 ARG FILE_VERSION=5.43
 ARG FILE_SHA256=8c8015e91ae0e8d0321d94c78239892ef9dbc70c4ade0008c0e95894abfb1991
