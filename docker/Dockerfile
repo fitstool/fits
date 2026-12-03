@@ -14,7 +14,7 @@
 #   # Run FITS with alternate configuration
 #   docker run --rm -v `pwd`:/work:z fits -f fits-custom.xml -i file.txt
 
-FROM docker.io/eclipse-temurin:17-jre-jammy
+FROM docker.io/eclipse-temurin:17-jre-resolute
 
 ARG FILE_VERSION=5.43
 ARG FILE_SHA256=8c8015e91ae0e8d0321d94c78239892ef9dbc70c4ade0008c0e95894abfb1991
