@@ -4,7 +4,7 @@ title: Steering Committee
 permalink: /steering-committee
 ---
 
-<div markdown="1">
+<div markdown="1" class = "main">
 
 # Steering Committee
 
