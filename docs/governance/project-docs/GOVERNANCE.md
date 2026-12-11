@@ -52,4 +52,3 @@ Made with love by GitHub. Licensed under the [CC-BY 4.0 License](https://creativ
 
 </div>
 
-</div>
