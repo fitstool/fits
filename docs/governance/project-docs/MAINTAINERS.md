@@ -4,7 +4,7 @@ title: Maintainers
 permalink: /maintainers
 ---
 
-<div markdown="1">
+<div markdown="1" class="main">
 
 
 # Maintainers
