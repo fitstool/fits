@@ -1,10 +1,10 @@
 ---
 layout: page
-title: About
-permalink: /about
+title: Governance
+permalink: /governance
 ---
 
-<div markdown="1">
+<div markdown="1" class="main">
 
 # Governance Policy
 
@@ -49,5 +49,7 @@ Amendments to this governance policy may be made by consensus of all Maintainers
 ---
 Part of MVG-0.1-beta.
 Made with love by GitHub. Licensed under the [CC-BY 4.0 License](https://creativecommons.org/licenses/by/4.0/).
+
+</div>
 
 </div>
