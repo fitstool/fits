@@ -55,8 +55,10 @@ In order to be eligible to be a Organization project, a project must:
 
 Amendments to this charter or the [code of conduct](./CODE-OF-CONDUCT.md) may only be made with at least a 3/4 affirmative vote of the Steering Committee.
 
-</div>
 
 ---
 Part of MVG-0.1-beta.
 Made with love by GitHub. Licensed under the [CC-BY 4.0 License](https://creativecommons.org/licenses/by/4.0/).
+
+
+</div>
