@@ -1,7 +1,7 @@
 ---
 layout: page
-title: governance
-permalink: governance
+title: About Minimum Viable Governance
+permalink: /about-mvg
 ---
 
 <div markdown="1" class="main">
