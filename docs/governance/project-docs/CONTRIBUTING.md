@@ -4,7 +4,7 @@ title: Contributing
 permalink: /contributing
 ---
 
-<div markdown="1">
+<div markdown="1" class = "main">
 
 
 # Contributing
@@ -87,4 +87,5 @@ NOTE: This repository follows the FITS [Community Code of Conduct](./CODE-OF-CON
 
 ---
 Part of MVG-0.1-beta.
+</div>
 Made with love by GitHub. Licensed under the [CC-BY 4.0 License](https://creativecommons.org/licenses/by/4.0/).
