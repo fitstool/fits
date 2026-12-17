@@ -25,8 +25,7 @@
       <isRightsManaged toolname="Exiftool" toolversion="12.50">yes</isRightsManaged>
       <subject toolname="Exiftool" toolversion="12.50" status="CONFLICT">Classical literature, Political science -- Early works to 1800, Utopias -- Early works to 1800, Justice -- Early works to 1800</subject>
       <subject toolname="Tika" toolversion="2.6.0" status="CONFLICT">Classical literature</subject>
-      <identifier toolname="Exiftool" toolversion="12.50" status="CONFLICT">http://www.gutenberg.org/ebooks/1497</identifier>
-      <identifier toolname="Tika" toolversion="2.6.0" status="CONFLICT">e8238742-96ac-4a7c-b997-ab0eeb905569</identifier>
+      <identifier toolname="Exiftool" toolversion="12.50">http://www.gutenberg.org/ebooks/1497</identifier>
       <source toolname="Exiftool" toolversion="12.50" status="SINGLE_RESULT">http://www.gutenberg.org/files/1497/1497-h/1497-h.htm</source>
       <language toolname="Exiftool" toolversion="12.50">en</language>
       <standard>
