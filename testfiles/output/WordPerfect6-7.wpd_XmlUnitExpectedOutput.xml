@@ -5,7 +5,7 @@
       <tool toolname="Droid" toolversion="6.5.2" />
       <tool toolname="file utility" toolversion="5.43" />
       <tool toolname="NLNZ Metadata Extractor" toolversion="3.6GA" />
-      <version toolname="Droid" toolversion="6.5.2">6.0</version>
+      <version toolname="Droid" toolversion="6.5.2">6.x</version>
       <externalIdentifier toolname="Droid" toolversion="6.5.2" type="puid">x-fmt/44</externalIdentifier>
     </identity>
   </identification>

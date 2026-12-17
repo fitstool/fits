@@ -24,6 +24,7 @@ Macromedia FLV=Flash Video (FLV)
 Digital Negative Format (DNG)=Digital Negative (DNG)
 Rich Text Format=Rich Text Format (RTF)
 ePub format=EPUB
+ePub Format=EPUB
 Electronic Publication=EPUB
 WordPerfect for MS-DOS/Windows Document=WordPerfect Document
 WordPerfect for MS-DOS Document=WordPerfect Document
