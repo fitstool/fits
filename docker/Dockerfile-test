@@ -37,6 +37,7 @@ RUN apt-get update && \
     libunicode-linebreak-perl\
     # file dependencies
     make \
+    libc6-dev \
     gcc \
     # mediainfo dependencies
     libmms0 \
