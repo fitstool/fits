@@ -1,5 +1,3 @@
-import org.apache.commons.configuration.ConfigurationException;
-import org.apache.cxf.jaxws.JaxWsProxyFactoryBean;
 import org.jdom2.Document;
 import org.jdom2.Element;
 import org.jdom2.JDOMException;
@@ -9,17 +7,15 @@ import org.jdom2.input.SAXBuilder;
 import org.jdom2.output.Format;
 import org.jdom2.output.XMLOutputter;
 import org.jdom2.xpath.XPathFactory;
-import uk.gov.nationalarchives.droid.container.httpservice.ContainerSignatureHttpService;
-import uk.gov.nationalarchives.droid.core.interfaces.config.DroidGlobalConfig;
-import uk.gov.nationalarchives.droid.core.interfaces.signature.SignatureType;
-import uk.gov.nationalarchives.droid.signature.PronomSignatureService;
-import uk.gov.nationalarchives.droid.signature.SignatureManagerImpl;
-import uk.gov.nationalarchives.pronom.PronomService;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.io.Writer;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -27,24 +23,29 @@ import java.nio.file.StandardOpenOption;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import static uk.gov.nationalarchives.droid.core.interfaces.config.RuntimeConfig.DROID_TEMP_DIR;
-import static uk.gov.nationalarchives.droid.core.interfaces.config.RuntimeConfig.DROID_USER;
 
 /**
  * Updates the copies of the DROID signature files that are located in tools/droid, and updates all of the project's
  * fits.xml files to reference the new files. Additionally, FITS by default uses a slightly modified binary signature
  * file, see tools/droid/README.txt for details. These modifications are automatically applied to the new file.
  * <p>
+ * The signature files are downloaded from the latest release of https://github.com/nationalarchives/pronom, where
+ * The National Archives now publishes them. The PRONOM SOAP web service that this script used before no longer exists.
+ * <p>
  * The signature files are under source control and should be committed after updating them.
  * <p>
- * This script requires Java 11 and the dependencies defined in tool-poms/droid-sig-pom.xml to run.
+ * This script requires Java 17 and the dependencies defined in tool-poms/droid-sig-pom.xml to run.
  */
 public class DroidSigFileUpdater {
 
     private static final Path ROOT = Paths.get("");
     private static final Path DROID_TEMP = ROOT.resolve("target/droid-temp");
+    private static final URI LATEST_RELEASE =
+            URI.create("https://api.github.com/repos/nationalarchives/pronom/releases/latest");
+    private static final Pattern ASSET_URL_PATTERN = Pattern.compile(
+            "\"browser_download_url\"\\s*:\\s*\"([^\"]+/(DROID_SignatureFile_V\\d+\\.xml|container-signature-\\d+\\.xml))\"");
     private static final Path TARGET_DIR = ROOT.resolve("tools/droid");
     private static final Path FITS_XML = ROOT.resolve("xml/fits.xml");
     private static final Path TEST_FITS_XML_DIR = ROOT.resolve("testfiles/properties");
@@ -78,20 +79,43 @@ public class DroidSigFileUpdater {
     }
 
     private void updateSignatureFiles() throws Exception {
-        var sigManager = createSigManager();
+        var client = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+
+        printf("Looking up the latest PRONOM signature release at %s", LATEST_RELEASE);
+        var release = client.send(
+                        HttpRequest.newBuilder(LATEST_RELEASE)
+                                .header("Accept", "application/vnd.github+json")
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString())
+                .body();
+
+        URI binaryUrl = null;
+        URI containerUrl = null;
+        Matcher matcher = ASSET_URL_PATTERN.matcher(release);
+        while (matcher.find()) {
+            if (matcher.group(2).startsWith("DROID_SignatureFile_V")) {
+                binaryUrl = URI.create(matcher.group(1));
+            } else {
+                containerUrl = URI.create(matcher.group(1));
+            }
+        }
+        if (binaryUrl == null || containerUrl == null) {
+            throw new IllegalStateException("The latest PRONOM release does not have both signature files: " + release);
+        }
 
         printf("Downloading latest DROID signature files");
-        var binarySig = sigManager.downloadLatest(SignatureType.BINARY);
-        var binarySigFile = binarySig.getFile();
-        var containerSig = sigManager.downloadLatest(SignatureType.CONTAINER);
+        var binarySigFile = download(client, binaryUrl);
+        var containerSigFile = download(client, containerUrl);
 
-        printf("Installing binary sig file version %s", binarySig.getVersion());
-        printf("Installing container sig file version %s", containerSig.getVersion());
+        printf("Installing binary sig file %s", binarySigFile.getFileName());
+        printf("Installing container sig file %s", containerSigFile.getFileName());
 
         deleteOldSigFiles();
 
-        var destBinarySigFile = Files.copy(binarySig.getFile(), TARGET_DIR.resolve(binarySigFile.getFileName()));
-        var destContainerSigFile = Files.copy(containerSig.getFile(), TARGET_DIR.resolve(containerSig.getFile().getFileName()));
+        var destBinarySigFile = Files.copy(binarySigFile, TARGET_DIR.resolve(binarySigFile.getFileName()));
+        var destContainerSigFile = Files.copy(containerSigFile, TARGET_DIR.resolve(containerSigFile.getFileName()));
         var destAltBinarySigFile = writeAltBinarySigFile(destBinarySigFile);
 
         updateAllFitsXml(destAltBinarySigFile.getFileName().toString(),
@@ -138,27 +162,14 @@ public class DroidSigFileUpdater {
         }
     }
 
-    private SignatureManagerImpl createSigManager() throws IOException, ConfigurationException {
-        System.setProperty(DROID_USER, DROID_TEMP.toAbsolutePath().toString());
-        System.setProperty(DROID_TEMP_DIR, DROID_TEMP.toAbsolutePath().toString());
-
-        var config = new DroidGlobalConfig();
-        config.init();
-
-        var pronomServiceFactory = new JaxWsProxyFactoryBean();
-        pronomServiceFactory.setAddress("http://www.nationalarchives.gov.uk/pronom/service.asmx");
-
-        var binaryService = new PronomSignatureService(pronomServiceFactory.create(PronomService.class),
-                "DROID_SignatureFile_V%s.xml");
-        binaryService.init(config);
-
-        var containerService = new ContainerSignatureHttpService();
-        containerService.init(config);
-
-        return new SignatureManagerImpl(config, Map.of(
-                SignatureType.BINARY, binaryService,
-                SignatureType.CONTAINER, containerService
-        ));
+    private Path download(HttpClient client, URI url) throws IOException, InterruptedException {
+        var path = url.getPath();
+        var file = DROID_TEMP.resolve(path.substring(path.lastIndexOf('/') + 1));
+        var response = client.send(HttpRequest.newBuilder(url).build(), HttpResponse.BodyHandlers.ofFile(file));
+        if (response.statusCode() != 200) {
+            throw new IOException("Download of " + url + " failed with HTTP status " + response.statusCode());
+        }
+        return file;
     }
 
     private Path writeAltBinarySigFile(Path binarySigFile) throws JDOMException, IOException {
