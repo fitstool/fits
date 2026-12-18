@@ -14,7 +14,7 @@
         <java.version>11</java.version>
         <java.target>11</java.target>
         <bcmail.version>132</bcmail.version>
-        <log4j.version>2.19.0</log4j.version>
+        <log4j.version>2.26.1</log4j.version>
         <slf4j.version>1.7.36</slf4j.version>
         <jdom2.version>2.0.6.1</jdom2.version>
         <woodstox.version>4.4.1</woodstox.version>
