@@ -7,7 +7,7 @@
       <tool toolname="Exiftool" toolversion="12.50" />
       <tool toolname="ffident" toolversion="0.2" />
       <tool toolname="Tika" toolversion="2.6.0" />
-      <version toolname="Droid" toolversion="6.5.2">8</version>
+      <version toolname="Droid" toolversion="6.5.2">8 &amp; 8X</version>
       <externalIdentifier toolname="Droid" toolversion="6.5.2" type="puid">fmt/61</externalIdentifier>
     </identity>
   </identification>

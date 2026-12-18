@@ -6,7 +6,7 @@
       <tool toolname="Jhove" toolversion="1.26.1" />
       <tool toolname="file utility" toolversion="5.43" />
       <tool toolname="Exiftool" toolversion="12.50" />
-      <version toolname="Droid" toolversion="6.5.2" status="CONFLICT">2.2.1</version>
+      <version toolname="Droid" toolversion="6.5.2" status="CONFLICT">2.21</version>
       <version toolname="file utility" toolversion="5.43" status="CONFLICT">012</version>
       <externalIdentifier toolname="Droid" toolversion="6.5.2" type="puid">fmt/645</externalIdentifier>
     </identity>
