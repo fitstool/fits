@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
+import org.apache.commons.lang.StringEscapeUtils;
 import org.jdom2.Attribute;
 import org.jdom2.Document;
 import org.jdom2.Element;
@@ -231,13 +232,13 @@ public class DroidToolOutputter {
             String version = res.getVersion();
             out.write("<result>");
             out.write("\n");
-            out.write("<filePuid>" + filePuid + "</filePuid>");
+            out.write("<filePuid>" + StringEscapeUtils.escapeXml(filePuid) + "</filePuid>");
             out.write("\n");
-            out.write("<formatName>" + formatName + "</formatName>");
+            out.write("<formatName>" + StringEscapeUtils.escapeXml(formatName) + "</formatName>");
             out.write("\n");
-            out.write("<mimeType>" + mimeType + "</mimeType>");
+            out.write("<mimeType>" + StringEscapeUtils.escapeXml(mimeType) + "</mimeType>");
             out.write("\n");
-            out.write("<version>" + version + "</version>");
+            out.write("<version>" + StringEscapeUtils.escapeXml(version) + "</version>");
             out.write("</result>");
         }
 
@@ -259,7 +260,7 @@ public class DroidToolOutputter {
 
             for (Map.Entry<String, Integer> entry : aggregator.getFormatCounts().entrySet()) {
                 out.write("<entry formatName='");
-                out.write(entry.getKey());
+                out.write(StringEscapeUtils.escapeXml(entry.getKey()));
                 out.write("' count='");
                 out.write(String.valueOf(entry.getValue()));
                 out.write("'></entry>");
