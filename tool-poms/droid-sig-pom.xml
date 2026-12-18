@@ -12,7 +12,7 @@
     <parent>
         <groupId>edu.harvard.huit.lts</groupId>
         <artifactId>fits-parent</artifactId>
-        <version>1.6.0-SNAPSHOT</version>
+        <version>1.6.1-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -64,11 +64,6 @@
     </build>
 
     <dependencies>
-        <dependency>
-            <groupId>uk.gov.nationalarchives</groupId>
-            <artifactId>droid-command-line</artifactId>
-            <version>${droid.version}</version>
-        </dependency>
         <dependency>
             <groupId>org.jdom</groupId>
             <artifactId>jdom2</artifactId>
