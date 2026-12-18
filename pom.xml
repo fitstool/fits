@@ -41,7 +41,7 @@
         <embarc.version>0.2</embarc.version>
 
         <!-- Tool properties -->
-        <tika.version>2.8.0</tika.version>
+        <tika.version>3.4.0</tika.version>
         <tika.dir>lib/tika</tika.dir>
         <droid.version>6.5.2</droid.version>
         <droid.dir>lib/droid</droid.dir>
