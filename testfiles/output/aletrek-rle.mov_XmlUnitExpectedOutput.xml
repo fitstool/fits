@@ -40,7 +40,7 @@
         <trackSize>235402</trackSize>
         <width>160 pixels</width>
         <height>120 pixels</height>
-        <frameRate>10.000</frameRate>
+        <frameRate exactRate="10/1">10.000</frameRate>
         <frameRateMode>Constant</frameRateMode>
         <frameCount>34</frameCount>
         <aspectRatio>4:3</aspectRatio>
@@ -53,7 +53,7 @@
               <ebucore:videoFormat>
                 <ebucore:width unit="pixel">160</ebucore:width>
                 <ebucore:height unit="pixel">120</ebucore:height>
-                <ebucore:frameRate factorNumerator="1000" factorDenominator="1001">10</ebucore:frameRate>
+                <ebucore:frameRate factorNumerator="1" factorDenominator="1">10</ebucore:frameRate>
                 <ebucore:aspectRatio typeLabel="display">
                   <ebucore:factorNumerator>4</ebucore:factorNumerator>
                   <ebucore:factorDenominator>3</ebucore:factorDenominator>
