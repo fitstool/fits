@@ -10,70 +10,74 @@
 
 package edu.harvard.hul.ois.fits;
 
-/** This class handles the creation of a numerator and denominator for a Video
- * Frame Rate, based upon the value passed in, as well as the transformation of
- * actual the value passed in based upon the following logic:
- *
- * If FrameRate from MediaInfo is a whole number, then the following is true:
- *
- *   frameRate = the value remains the same
- *   numerator = 1
- *   denominator = 1
- *
- * Otherwise the following is true:
- *
- *   frameRate = the value is rounded to the nearest whole integer
- *   numerator = 1000
- *   denominator = 1001
- *
- *
- * For example, if the value passed in is 20, then both the the numerator and
- * denominator are set to 1, and the frame rate is unchanged (20).
- * If the value passed in is 29.970 fps, the numerator is set to 1000, the
- * denominator is set to 1001, and the value is transformed into 30.
- */
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Positive rational frame rate. Prefer the elementary stream's exact fields to its rounded display. */
 public class EbuCoreFrameRateRatio {
+    private static final Pattern RATE = Pattern.compile("([0-9]{1,10}(?:\\.[0-9]{1,9})?)(?:\\s*\\(([0-9]{1,10})/([0-9]{1,10})\\))?(?:\\s+fps)?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern FRACTION = Pattern.compile("([0-9]{1,10})/([0-9]{1,10})");
+    private int base, numerator, denominator;
 
-    private String numerator = "1";
-    private String denominator = "1";
-    private String value;
-    private static final String DECIMAL = ".";
-    private static final String SPACE = " ";
-
-    public EbuCoreFrameRateRatio(String value) {
-
-        // the string might have fps, or a identifier at the end, so we need to
-        // remove it
-        String[] parts = value.split(SPACE);
-        this.value = parts[0];
-
-        // If a decimal value, revise members
-        if (value.contains(DECIMAL)) {
-            this.numerator = "1000";
-            this.denominator = "1001";
-
-            // Round FrameRate to whole number
-            Double dblValue = null;
-            try {
-                dblValue = Double.parseDouble(this.value);
-            } catch (NumberFormatException e) {
+    public EbuCoreFrameRateRatio(String text) {
+        if (text == null || text.length() > 80) return;
+        text = text.trim();
+        Matcher rational = FRACTION.matcher(text);
+        Matcher rate = RATE.matcher(text);
+        try {
+            BigInteger n, d;
+            if (rational.matches()) {
+                n = new BigInteger(rational.group(1));
+                d = new BigInteger(rational.group(2));
+            } else if (rate.matches()) {
+                if (rate.group(2) != null) {
+                    n = new BigInteger(rate.group(2));
+                    d = new BigInteger(rate.group(3));
+                } else {
+                    BigDecimal decimal = new BigDecimal(rate.group(1));
+                    n = decimal.unscaledValue();
+                    d = BigInteger.TEN.pow(decimal.scale());
+                }
+            } else return;
+            if (n.signum() <= 0 || d.signum() <= 0) return;
+            BigInteger gcd = n.gcd(d);
+            int a = n.divide(gcd).intValueExact();
+            int b = d.divide(gcd).intValueExact();
+            if (b == 1) {
+                base = a;
+                numerator = denominator = 1;
+            } else if (b == 1001 && a % 1000 == 0) {
+                base = a / 1000;
+                numerator = 1000;
+                denominator = 1001;
+            } else {
+                base = 1;
+                numerator = a;
+                denominator = b;
             }
-
-            int a = (int) Math.round(dblValue);
-
-            this.value = "" + a;
+        } catch (ArithmeticException ex) {
+            // OTS models edit-rate components as signed Java ints; do not truncate.
         }
     }
 
-    public String getValue() {
-        return value;
+    public boolean isValid() { return base > 0; }
+    public String getValue() { return String.valueOf(base); }
+    public String getNumerator() { return String.valueOf(numerator); }
+    public String getDenominator() { return String.valueOf(denominator); }
+
+    // Frame labels have two digits. Arbitrary fractional rates do not define a nominal SMPTE base.
+    int nominalTimecodeBase() {
+        if (base < 1 || base > 99) return 0;
+        if (numerator == 1 && denominator == 1) return base;
+        if (numerator == 1000 && denominator == 1001
+                && (base == 24 || base == 30 || base == 48 || base == 60)) return base;
+        return 0;
     }
 
-    public String getNumerator() {
-        return numerator;
-    }
-
-    public String getDenominator() {
-        return denominator;
+    int dropFramesPerMinute() {
+        return numerator == 1000 && denominator == 1001 && (base == 30 || base == 60)
+                ? base / 15 : 0;
     }
 }

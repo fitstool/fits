@@ -111,7 +111,14 @@ public class EbuCoreModel {
                     vfmt.setHeightIdentifier(height);
                     break;
                 case frameRate:
-                    EbuCoreFrameRateRatio frRatio = new EbuCoreFrameRateRatio(dataValue);
+                    String mode = elem.getChildTextTrim("frameRateMode", ns);
+                    String exactRate = dataElement.getAttributeValue("exactRate");
+                    // A number with an explicit pair is still a reported per-stream rate
+                    // when the container does not expose a separate frame-rate mode.
+                    if (!("constant".equalsIgnoreCase(mode) || "CFR".equalsIgnoreCase(mode)
+                            || (StringUtils.isBlank(mode) && exactRate != null))) break;
+                    EbuCoreFrameRateRatio frRatio = new EbuCoreFrameRateRatio(exactRate != null ? exactRate : dataValue);
+                    if (!frRatio.isValid()) break;
 
                     FrameRate frameRate = new FrameRate(frRatio.getValue(), videoElem.getName());
                     frameRate.setFactorNumerator(frRatio.getNumerator());
@@ -453,32 +460,21 @@ public class EbuCoreModel {
 
     protected void createStart(String timecode, String framerate) throws XmlContentException {
 
-        if (timecode.equals("NOT_SET") || framerate.equals("NOT_SET")) return;
-
+        if (timecode == null || !timecode.matches("[0-9]{2}:[0-9]{2}:[0-9]{2}[:;][0-9]{2}")) return;
+        EbuCoreFrameRateRatio ratio = new EbuCoreFrameRateRatio(framerate);
+        int fps = ratio.nominalTimecodeBase();
         int hours = Integer.parseInt(timecode.substring(0, 2));
         int minutes = Integer.parseInt(timecode.substring(3, 5));
         int seconds = Integer.parseInt(timecode.substring(6, 8));
-        int framesFromTc = Integer.parseInt(timecode.substring(9, 11));
-
-        EbuCoreFrameRateRatio ratio = new EbuCoreFrameRateRatio(framerate);
-        int fps = Integer.parseInt(ratio.getValue());
-
-        // hours
-        int frames = (int) ((double) hours * 3600 * fps);
-
-        // minutes
-        frames += (double) minutes * 60 * fps;
-
-        // seconds
-        double tmpFrame = (double) seconds * fps;
-        // Not necessary, as normalization is already done in the
-        // EbuCoreFrameRateRatio class
-        // if (tmpFrame > Math.floor(tmpFrame))
-        //	tmpFrame = Math.floor(tmpFrame) + 1;
-        frames += tmpFrame;
-
-        // frames
-        frames += framesFromTc;
+        int frame = Integer.parseInt(timecode.substring(9, 11));
+        if (fps == 0 || hours > 23 || minutes > 59 || seconds > 59 || frame >= fps) return;
+        int totalMinutes = hours * 60 + minutes;
+        int frames = (totalMinutes * 60 + seconds) * fps + frame;
+        if (timecode.charAt(8) == ';') {
+            int drop = ratio.dropFramesPerMinute();
+            if (drop == 0 || (minutes % 10 != 0 && seconds == 0 && frame < drop)) return;
+            frames -= drop * (totalMinutes - totalMinutes / 10);
+        }
 
         EditUnitNumber eun = new EditUnitNumber(frames, "editUnitNumber");
         eun.setEditRate(fps);
@@ -489,15 +485,5 @@ public class EbuCoreModel {
         start.setTimecode(eun);
         this.format.setStart(start);
     }
-
-    //    public static void main(String[] args) throws XmlContentException {
-    //
-    //    	String timecode = "00:00:01:00";
-    //    	String framerate = "29.97";
-    //
-    //    	EbuCoreModel test = new EbuCoreModel();
-    //
-    //    	test.createStart(timecode, framerate);
-    //    }
 
 }

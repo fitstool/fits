@@ -989,8 +989,9 @@ public class XmlContentConverter {
         EbuCoreModel ebucoreModel = null;
         String fitsName = null;
 
-        String framerate = "NOT_SET";
-        String timecode = "NOT_SET";
+        String framerate = null;
+        String timecode = null;
+        boolean multipleTimecodes = false;
 
         try {
             ebucoreModel = new EbuCoreModel();
@@ -1035,15 +1036,6 @@ public class XmlContentConverter {
 
                             if (type.toLowerCase().equals("video")) {
 
-                                // Set the framerate
-                                Element dataElement = elem.getChild("frameRate", ns);
-                                if (dataElement != null) {
-                                    String dataValue = dataElement.getText().trim();
-                                    if (!StringUtils.isEmpty(dataValue)) {
-                                        framerate = dataValue;
-                                    }
-                                }
-
                                 ebucoreModel.createVideoFormatElement(elem, ns, mimeType);
 
                             } // video format
@@ -1060,7 +1052,9 @@ public class XmlContentConverter {
                         if (fitsName.equals("timecodeStart")) {
                             String dataValue = elem.getText().trim();
                             if (!StringUtils.isEmpty(dataValue)) {
+                                if (timecode != null) multipleTimecodes = true;
                                 timecode = dataValue;
+                                framerate = elem.getAttributeValue("timecodeRate");
                             }
                         }
 
@@ -1074,7 +1068,7 @@ public class XmlContentConverter {
             } // for(Element elem : trackList)
 
             // Process Elements directly off the root of the Format Element
-            ebucoreModel.createStart(timecode, framerate);
+            if (!multipleTimecodes) ebucoreModel.createStart(timecode, framerate);
 
         } catch (XmlContentException e) {
             // If we get here then construction of EbuCoreModel failed so

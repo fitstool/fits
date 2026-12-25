@@ -134,10 +134,10 @@ public class MediaInfoUtil {
 
     private static final String TOOL_NAME = "MediaInfo";
     private static final Logger logger = LoggerFactory.getLogger(MediaInfoUtil.class);
-    private static MediaInfoNativeWrapper mi = null;
+    private final MediaInfoNativeWrapper mi;
 
     protected MediaInfoUtil(MediaInfoNativeWrapper mi) {
-        MediaInfoUtil.mi = mi;
+        this.mi = mi;
     }
 
     protected Map<String, String> loadGeneralDataMap() {
@@ -149,8 +149,27 @@ public class MediaInfoUtil {
         generalValuesDataMap.put(
                 "generalBitRate", getMediaInfoString("BitRate", MediaInfoNativeWrapper.StreamKind.General));
 
-        generalValuesDataMap.put(
-                "timeCodeStart", getMediaInfoString("TimeCode_FirstFrame", MediaInfoNativeWrapper.StreamKind.Other));
+        // Do not use a video stream to interpret a different stream's timecode.
+        // With multiple timecode sources no unique file-wide start has been established.
+        MediaInfoNativeWrapper.StreamKind other = MediaInfoNativeWrapper.StreamKind.Other;
+        boolean seen = false;
+        for (int i = 0; i < mi.Count_Get(other); i++) {
+            String type = getMediaInfoString(i, "Type", other);
+            String label = getMediaInfoString(i, "TimeCode_FirstFrame", other);
+            if (!"Time code".equalsIgnoreCase(type) && StringUtils.isBlank(label)) continue;
+            if (seen) {
+                generalValuesDataMap.remove("timeCodeStart");
+                generalValuesDataMap.remove("timeCodeRate");
+                break;
+            }
+            seen = true;
+            generalValuesDataMap.put("timeCodeStart", label);
+            String rate = streamRateFraction(i, other);
+            if (rate == null) rate = getMediaInfoString(i, "FrameRate", other);
+            String mode = getMediaInfoString(i, "FrameRate_Mode", other);
+            if (StringUtils.isBlank(mode) || "CFR".equalsIgnoreCase(mode) || "Constant".equalsIgnoreCase(mode))
+                generalValuesDataMap.put("timeCodeRate", rate);
+        }
 
         generalValuesDataMap.put(
                 "generalDuration", getMediaInfoString("Duration", MediaInfoNativeWrapper.StreamKind.General));
@@ -260,6 +279,7 @@ public class MediaInfoUtil {
 
             String frameRate = getMediaInfoString(ndx, "FrameRate", MediaInfoNativeWrapper.StreamKind.Video);
             addDataToMap(videoTrackValuesMap, id, "frameRate", frameRate);
+            addDataToMap(videoTrackValuesMap, id, "exactRate", streamRateFraction(ndx, MediaInfoNativeWrapper.StreamKind.Video));
 
             // ----------------------------------------------------------------
             String scanningOrder = getMediaInfoString(ndx, "ScanOrder", MediaInfoNativeWrapper.StreamKind.Video);
@@ -584,6 +604,8 @@ public class MediaInfoUtil {
             String timeCodeStart = generalValuesDataMap.get("timeCodeStart");
             if (!StringUtils.isEmpty(timeCodeStart)) {
                 element.setText(timeCodeStart);
+                String rate = generalValuesDataMap.get("timeCodeRate");
+                if (StringUtils.isNotBlank(rate)) element.setAttribute("timecodeRate", rate);
             }
         }
         // General Section bit rate
@@ -629,6 +651,15 @@ public class MediaInfoUtil {
                 element.setText(format);
             }
         }
+    }
+
+    /** Authoritative ratio reported on this specific native stream, if available. */
+    private String streamRateFraction(int index, MediaInfoNativeWrapper.StreamKind kind) {
+        String num = getMediaInfoString(index, "FrameRate_Num", kind);
+        String den = getMediaInfoString(index, "FrameRate_Den", kind);
+        if (StringUtils.isBlank(num) && StringUtils.isBlank(den)) return null;
+        // If only half the pair was reported, leave the invalid pair explicit; do not infer a rate.
+        return StringUtils.defaultString(num) + "/" + StringUtils.defaultString(den);
     }
 
     /**
@@ -722,6 +753,8 @@ public class MediaInfoUtil {
                     }
                     break;
                 case frameRate:
+                    String exactRate = videoTrackValuesMap.get(id).get("exactRate");
+                    if (StringUtils.isNotBlank(exactRate)) childElement.setAttribute("exactRate", exactRate);
                     // NOTE: If the bitRateMode is Variable (VFR), set it to the value for
                     // BitRateMax
                     String frameRateMode = videoTrackValuesMap.get(id).get("frameRateMode");
